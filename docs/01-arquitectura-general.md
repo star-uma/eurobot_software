@@ -26,14 +26,14 @@ Contiene la descripción del robot (URDF/Xacro), configuración y launch de esta
 - `urdf/ros2_control.xacro` — Definición de interfaces ros2_control.
 - `urdf/inertial_macros.xacro` — Macros de inercia reutilizables.
 - `config/parametros_robot.yaml` — Fuente única de verdad de parámetros físicos (base, actuator).
-- `config/controllers.yaml` — Configuración de controladores ros2_control (diff_cont, joint_broad, actuator_cont).
+- `config/controllers.yaml` — Configuración de controladores ros2_control (diff_cont, joint_broad, actuator_cont, motor_rot_cont).
 - `config/test_controllers.yaml` — Configuraciones adicionales (pendiente revisar uso).
 - `launch/rsp.launch.py` — Publica `robot_description` vía xacro, acepta `use_sim`, `use_sim_time`, `controllers_yaml`.
 
 ### eurobot_software_xbox
 - `config/joy_teleop.yaml` — Configuración de mapeo del mando Xbox (movido desde `eurobot_software_description`).
 - `launch/xbox.launch.py` — Lanza `joy_node` + `xbox_teleop_node`; acepta `use_sim_time`.
-- `eurobot_software_xbox/xbox_teleop.py` — Nodo `xbox_teleop_node`. Suscribe `/joy` (`sensor_msgs/Joy`) y `/joint_states` (`sensor_msgs/JointState`); publica `/cmd_vel` (`geometry_msgs/Twist`) y `/actuator_cont/joint_trajectory` (`trajectory_msgs/JointTrajectory`).
+- `eurobot_software_xbox/xbox_teleop.py` — Nodo `xbox_teleop_node`. Suscribe `/joy` (`sensor_msgs/Joy`) y `/joint_states` (`sensor_msgs/JointState`); publica `/cmd_vel` (`geometry_msgs/Twist`), `/actuator_cont/joint_trajectory` (`trajectory_msgs/JointTrajectory`) y `/motor_rot_cont/joint_trajectory` (`trajectory_msgs/JointTrajectory`).
 
 ### eurobot_software_vision
 - `eurobot_software_vision/vision_node.py` — Nodo `vision_node`. Suscribe `/camera/image_raw`, detecta marcadores ArUco (diccionario 4X4_50), publica visualización con `cv2.imshow`.
@@ -62,6 +62,7 @@ Contiene la descripción del robot (URDF/Xacro), configuración y launch de esta
 | /joy              | sensor_msgs/Joy       | joy_node (driver mando)          | xbox_teleop_node | Entrada del mando Xbox   |
 | /cmd_vel          | geometry_msgs/Twist   | teleop / xbox_teleop_node        | diff_cont    | Comando de velocidad         |
 | /actuator_cont/joint_trajectory | trajectory_msgs/JointTrajectory | xbox_teleop_node | actuator_cont | Objetivo de posición del actuador |
+| /motor_rot_cont/joint_trajectory | trajectory_msgs/JointTrajectory | xbox_teleop_node | motor_rot_cont | Objetivo de posición del motor giratorio |
 | /joint_states     | sensor_msgs/JointState | joint_broad                     | xbox_teleop_node | Posiciones de las articulaciones |
 | /dynamic_joint_states | control_msgs/DynamicJointState | controller_manager | —     | Estados dinámicos de ros2_control |
 | /robot_description | std_msgs/String      | robot_state_publisher            | —            | Descripción URDF del robot   |
@@ -81,6 +82,7 @@ Contiene la descripción del robot (URDF/Xacro), configuración y launch de esta
 | joint_broad           | controller_manager      | spawner                    | Publica estados de articulaciones |
 | diff_cont             | controller_manager      | spawner                    | Controlador tracción diferencial  |
 | actuator_cont         | controller_manager      | spawner                    | Controlador trayectoria actuador  |
+| motor_rot_cont        | controller_manager      | spawner                    | Controlador trayectoria motor giratorio |
 | static_tf             | tf2_ros                 | static_transform_publisher | TF provisional map→odom           |
 | create                | ros_gz_sim              | create                     | Spawnea entidad en Gazebo         |
 | parameter_bridge      | ros_gz_bridge           | parameter_bridge           | Puente ROS↔Gazebo                 |

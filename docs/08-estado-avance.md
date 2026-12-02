@@ -12,7 +12,7 @@
 | ros2_control (diff_cont, joint_broad, actuator_cont) | ✅ | Controladores cargan y spawnean |
 | Parámetros centralizados | ✅ | `parametros_robot.yaml` leído por URDF y sim.launch.py |
 | Teleop por teclado | ✅ | `cmd_vel_timeout: 0.25` detiene el robot si no llegan comandos |
-| Teleop por mando Xbox | ✅ | Movimiento (RB + stick izq.) y actuador con flechas (`eurobot_software_xbox`) |
+| Teleop por mando Xbox | ✅ | Movimiento (RB + stick izq.), actuador con flechas y rotación de cabezal con flechas izq./der. (`eurobot_software_xbox`) |
 
 ## 2. Qué está a medio hacer o roto
 
@@ -28,7 +28,7 @@
 
 ## 3. Bugs conocidos
 
-—
+- Al mover el giro del cabezal dejando pulsado la flecha derecha/izquierda avanza normal y luego da un tirón
 
 ## 4. Próximas prioridades
 

@@ -16,7 +16,8 @@
 | RF-005 | Funcionar tanto en simulación (Gazebo) como en robot real sin cambios de código. | Alta |
 | RF-006 | Solo para pruebas y demos, no para competición oficial. | Media |
 | RF-007 | Eje 7 (flecha arriba/abajo) mueve el `elevator_joint` del actuador entre 0.0 y 0.38 m, **sin necesidad de RB**. | Alta |
-| RF-008 | Botón A para activar la ventosa: **pendiente**, requiere mecanismo de agarre (plugin Gazebo) y, en el robot real, electroválvula. | Baja |
+| RF-008 | Eje 6 (flecha izquierda/derecha) mueve el `motor_head_joint` del cabezal entre dos posiciones límite, **sin necesidad de RB**. | Alta |
+| RF-009 | Botón A para activar la ventosa: **pendiente**, requiere mecanismo de agarre (plugin Gazebo) y, en el robot real, electroválvula. | Baja |
 
 ## 3. Interfaces ROS 2
 
@@ -25,6 +26,7 @@
 |-------|------|------------|-------------|
 | `/cmd_vel` | `geometry_msgs/Twist` | Según mensajes `/joy` | Comando de velocidad para `diff_cont` |
 | `/actuator_cont/joint_trajectory` | `trajectory_msgs/JointTrajectory` | 20 Hz (solo al cambiar el objetivo) | Posición objetivo del `elevator_joint` |
+| `/motor_rot_cont/joint_trajectory` | `trajectory_msgs/JointTrajectory` | 20 Hz (solo al cambiar el objetivo) | Posición objetivo del `motor_head_joint` |
 
 ### Topics suscritos
 | Topic | Tipo | Descripción |
@@ -47,10 +49,15 @@
 | `actuator_max` | double | `0.38` | Límite superior del actuador (m) |
 | `actuator_deadzone` | double | `0.5` | Umbral para considerar la flecha pulsada |
 | `actuator_rate` | double | `20.0` | Frecuencia de publicación de la trayectoria (Hz) |
+| `rot_axis` | int | `6` | Índice del eje de la flecha izquierda/derecha |
+| `rot_velocity` | double | `1.0` | Velocidad de desplazamiento del objetivo angular (rad/s) |
+| `rot_deadzone` | double | `0.5` | Umbral para considerar la flecha pulsada |
+| `rot_rate` | double | `20.0` | Frecuencia de publicación de la trayectoria de rotación (Hz) |
 
 ## 4. Diseño
 - **Flujo de datos (movimiento):** Mando Xbox → `joy_node` → topic `/joy` → `xbox_teleop_node` → topic `/cmd_vel` → `diff_cont` → ruedas del robot.
 - **Flujo de datos (actuador):** Mando Xbox → `/joy` → `xbox_teleop_node` (timer 20 Hz) → `/actuator_cont/joint_trajectory` → `actuator_cont` → `elevator_joint`.
+- **Flujo de datos (rotación cabezal):** Mando Xbox → `/joy` → `xbox_teleop_node` (timer 20 Hz) → `/motor_rot_cont/joint_trajectory` → `motor_rot_cont` → `motor_head_joint`.
 - **Lógica de movimiento:** si `require_enable_button` es true y el botón RB no está presionado, se publica velocidad cero. Si no, se mapean los ejes del joystick a `Twist.linear.x` y `Twist.angular.z` aplicando los factores de escala.
 - **Lógica del actuador:** la flecha (eje 7) integra el objetivo a `actuator_velocity` m/s, se limita a `[actuator_min, actuator_max]` y se publica una `JointTrajectory` solo cuando el objetivo cambia. **No requiere RB.** El objetivo se inicializa desde `/joint_states` para no dar saltos al arrancar.
 - **Sello de tiempo:** la trayectoria se publica con `header.stamp = 0`, que el `JointTrajectoryController` interpreta como "empieza ahora". Esto evita el desajuste entre el reloj de pared del nodo y el reloj de simulación (`/clock`).
@@ -76,22 +83,22 @@
   - `docs/00-indice.md` → referencia a especificación Xbox
   - `docs/08-estado-avance.md` → prioridad 2 actualizada
 - **NO tocar:**
-  - `sim.launch.py` (no se modifica; el paquete xbox se lanza de forma independiente)
-  - `controllers.yaml` (los parámetros de velocidad máxima ya están definidos ahí)
+  - (ninguno)
 
 ## 6. Criterios de aceptación
 - [x] El nodo `xbox_teleop_node` compila y se ejecuta sin errores.
 - [x] Al presionar RB y mover el joystick izquierdo, el robot responde en `/cmd_vel`.
 - [x] Sin presionar RB, el robot no se mueve (velocidad cero).
 - [x] Flecha arriba sube el `elevator_joint` y flecha abajo lo baja (límites 0.0–0.38 m), sin necesidad de RB.
-- [x] Funciona en simulación (probado con Gazebo + `diff_cont` + `actuator_cont`).
+- [x] Flecha derecha gira el `motor_head_joint` hacia la derecha y flecha izquierda lo gira hacia la izquierda.
+- [x] Funciona en simulación (probado con Gazebo + `diff_cont` + `actuator_cont` + `motor_rot_cont`).
 - [ ] Robot real (cuando esté integrado; lanzar con `use_sim_time:=false`).
 - [ ] Botón A activa la ventosa (pendiente del mecanismo de agarre).
 
 ## 7. Notas para la IA
 - **Convenciones de nombres:** topics en snake_case, nodo en `xbox_teleop_node`, paquete en `eurobot_software_xbox`.
 - **Versiones:** rclpy, `sensor_msgs/Joy`, `geometry_msgs/Twist` (versión de ROS 2 según entorno: Humble en desarrollo, Jazzy en robot real).
-- **Restricciones:** No modificar `sim.launch.py` ni `controllers.yaml`. El mapeo de ejes y botones coincide con `config/joy_teleop.yaml`.
+- **Restricciones:** `sim.launch.py` y `controllers.yaml` se modificaron para añadir el controlador `motor_rot_cont` y su spawner. El mapeo de ejes y botones coincide con `config/joy_teleop.yaml`.
 - **Sello de tiempo:** la `JointTrajectory` se publica con `header.stamp = 0` ("empieza ahora"). No volver a usar `get_clock().now()`: rompería el control en simulación por desajuste de relojes.
 - **Reloj:** `xbox.launch.py` acepta `use_sim_time` (default `true` para simulación; `false` en el robot real).
 - **Ventosa:** `suction_cup_link` es un link fijo sin plugin de agarre; el botón A queda pendiente de mecanismo en Gazebo y de electroválvula en el real.
