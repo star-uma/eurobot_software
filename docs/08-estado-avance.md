@@ -13,7 +13,7 @@
 | Parámetros centralizados | ✅ | `parametros_robot.yaml` leído por URDF y sim.launch.py |
 | Teleop por teclado | ✅ | `cmd_vel_timeout: 0.25` detiene el robot si no llegan comandos |
 | Teleop por mando Xbox | ✅ | Movimiento (RB + stick izq.), actuador con flechas y rotación de cabezal con flechas izq./der. (`eurobot_software_xbox`) |
-| Ventosa en simulación (attach/detach físico) | ✅ | Plugin C++ `SuctionPlugin` une la caja más cercana a `suction_cup_link` con `DetachableJoint`; el botón A publica `/suction_cmd` |
+| Ventosa en simulación (attach/detach físico) | ✅ | Plugin C++ `SuctionPlugin` une la caja más cercana a `elevator_carriage_link` con `DetachableJoint`; el botón A publica `/suction_cmd` |
 | Estrategia autónoma (base) | ✅ | `eurobot_software_estrategia`: `RobotInterface` con el mismo contrato de topics que la teleop + FSM `ESPERANDO/AVANZANDO/GIRANDO` con evitación de obstáculos |
 
 ## 2. Qué está a medio hacer o roto

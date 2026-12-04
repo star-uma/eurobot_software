@@ -39,11 +39,11 @@ El plugin se suscribe directamente al topic de Ignition `/suction_cmd`. El nodo 
 ### Parámetros del plugin (vía SDF)
 | Parámetro SDF | Tipo | Valor por defecto | Descripción |
 |---------------|------|-------------------|-------------|
-| `suction_link` | string | `suction_cup_link` | Nombre del link de la ventosa |
+| `suction_link` | string | `elevator_carriage_link` | Nombre del link del robot al que se une la caja |
 | `caja_link` | string | `link` | Nombre del link dentro de cada modelo de caja |
 | `control_topic` | string | `/suction_cmd` | Topic de Ignition para recibir órdenes |
 | `num_cajas` | int | `30` | Número de cajas a considerar (`caja_1` … `caja_30`) |
-| `max_distance` | double | `0.25` | Distancia máxima (m) entre ventosa y caja para engancharla |
+| `max_distance` | double | `0.40` | Distancia máxima (m) entre el link y la caja para engancharla |
 
 ## 4. Diseño
 
@@ -58,7 +58,8 @@ El plugin se suscribe directamente al topic de Ignition `/suction_cmd`. El nodo 
                                                                                            | DetachableJoint("fixed")
                                                                                            v
                                                                                   +-------------------+
-                                                                                  | suction_cup_link  |
+                                                                                  | elevator_carriage |
+                                                                                  | _link (ventosa)   |
                                                                                   +-------+-----------+
                                                                                           |
                                                                                   +--------v-----------+
@@ -101,11 +102,11 @@ En `worlds/eurobot.sdf`, dentro de `<world>`:
 
 ```xml
 <plugin filename="suction_plugin" name="ignition::gazebo::SuctionPlugin">
-  <suction_link>suction_cup_link</suction_link>
+  <suction_link>elevator_carriage_link</suction_link>
   <caja_link>link</caja_link>
   <control_topic>/suction_cmd</control_topic>
   <num_cajas>30</num_cajas>
-  <max_distance>0.25</max_distance>
+  <max_distance>0.40</max_distance>
 </plugin>
 ```
 
@@ -114,19 +115,14 @@ si el directorio está en `IGN_GAZEBO_SYSTEM_PLUGIN_PATH`. `sim.launch.py` añad
 `install/.../lib/eurobot_software_simulacion` a `IGN_GAZEBO_SYSTEM_PLUGIN_PATH` y a
 `GZ_SIM_SYSTEM_PLUGIN_PATH`.
 
-### 4.5 Fixed joint lumping (crítico)
-Gazebo fusiona los links unidos por un joint fijo al convertir URDF → SDF. Sin intervención,
-`suction_cup_link` desaparece como entidad y el plugin no puede crear el joint. Para evitarlo,
-en `eurobot_software_description/urdf/actuador.xacro`:
-
-```xml
-<gazebo reference="suction_head_joint">
-  <preserveFixedJoint>true</preserveFixedJoint>
-</gazebo>
-```
-
-`reference` debe ser el **nombre del joint** (`suction_head_joint`), no el del link. Así
-`suction_cup_link` existe en `/world/eurobot_world/pose/info` y el attach funciona.
+### 4.5 Fixed joint lumping (decisión de diseño)
+Gazebo fusiona los links unidos por un joint fijo al convertir URDF → SDF
+(*fixed joint lumping*). Por eso `suction_cup_link` no existe como entidad independiente
+en Gazebo. En lugar de forzar `preserveFixedJoint` (que añade un joint fijo extra al
+robot y provoca tirones al mover), el plugin usa **`elevator_carriage_link`** como link
+de referencia. Ese link sí existe como entidad y es el cuerpo rígido que contiene la
+ventosa fusionada. El `DetachableJoint` fijo mantiene la caja en la posición relativa en
+la que estaba al activar la succión, por lo que el resultado visual es el mismo.
 
 ## 5. Archivos afectados
 
@@ -140,7 +136,6 @@ en `eurobot_software_description/urdf/actuador.xacro`:
 - `eurobot_ws/src/eurobot_software_simulacion/package.xml` → dependencias `libignition-*-dev`.
 - `eurobot_ws/src/eurobot_software_simulacion/worlds/eurobot.sdf` → bloque `<plugin>`.
 - `eurobot_ws/src/eurobot_software_simulacion/launch/sim.launch.py` → variables de entorno del plugin y bridge ROS→GZ.
-- `eurobot_ws/src/eurobot_software_comun/eurobot_software_description/urdf/actuador.xacro` → `preserveFixedJoint` en `suction_head_joint`.
 - `docs/08-estado-avance.md` → estado de attach/detach físico actualizado.
 - `docs/09-especificacion-xbox.md` → referencia al plugin para attach físico en Gazebo.
 
@@ -162,7 +157,7 @@ en `eurobot_software_description/urdf/actuador.xacro`:
 - **Creación de joint:** usar `components::DetachableJoint({parentLinkEntity, childLinkEntity, "fixed"})` y `RequestRemoveEntity` para soltar. No usar `JointType`/`ParentLinkName`.
 - **Poses:** `components::Pose` es local; para distancias reales usar `ignition::gazebo::worldPose(entity, ecm)`.
 - **Detección de caja:** recorre `caja_i` con `i = 1..num_cajas`, obtiene `link` de cada modelo y elige el de menor distancia dentro de `max_distance`.
-- **Lumping:** si se añaden nuevos links unidos por joints fijos que deban existir como entidad, añadir también `<gazebo reference="<joint>"><preserveFixedJoint>true</preserveFixedJoint></gazebo>`.
+- **Lumping:** Gazebo fusiona `suction_cup_link` dentro de `elevator_carriage_link` al convertir URDF → SDF. El plugin usa `elevator_carriage_link` como link de referencia para evitar añadir un joint fijo extra (que provocaría tirones). No volver a añadir `preserveFixedJoint`.
 - **Verificación del plugin:** `ign plugin -i -p install/eurobot_software_simulacion/lib/eurobot_software_simulacion/libsuction_plugin.so`.
 - **Logs:** `ignmsg` se oculta a verbosidad por defecto; usar `-v 4` en `gz_args` para depurar.
 - **Sim-to-real:** el plugin solo existe en simulación. En el robot real, `/suction_cmd` activa la electroválvula directamente.

@@ -108,5 +108,5 @@
 - **Restricciones:** `sim.launch.py` y `controllers.yaml` se modificaron para añadir el controlador `motor_rot_cont` y su spawner. El mapeo de ejes y botones coincide con `config/joy_teleop.yaml`.
 - **Sello de tiempo:** la `JointTrajectory` se publica con `header.stamp = 0` ("empieza ahora"). No volver a usar `get_clock().now()`: rompería el control en simulación por desajuste de relojes.
 - **Reloj:** `xbox.launch.py` acepta `use_sim_time` (default `true` para simulación; `false` en el robot real).
-- **Ventosa:** `suction_cup_link` está unida a `elevator_carriage_link` por un joint fijo con `preserveFixedJoint` para que Gazebo no la fusione. El attach físico lo ejecuta el plugin C++ de [11-especificacion-suction-plugin.md](11-especificacion-suction-plugin.md). En el robot real, el botón A deberá activar la electroválvula.
+- **Ventosa:** `suction_cup_link` está unida a `elevator_carriage_link` por un joint fijo que Gazebo fusiona (*lumping*). El plugin C++ usa `elevator_carriage_link` como link de referencia para el attach (ver [11-especificacion-suction-plugin.md](11-especificacion-suction-plugin.md)). En el robot real, el botón A deberá activar la electroválvula.
 - **Dependencia:** Requiere el paquete `joy` de ROS 2 (`ros-humble-joy`). `xbox.launch.py` ya lo lanza (`joy_node`); si el sistema usa `joy_linux`, cambiar a `joy_linux_node`.

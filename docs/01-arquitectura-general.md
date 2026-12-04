@@ -51,7 +51,7 @@ Contiene la descripción del robot (URDF/Xacro), configuración y launch de esta
 - `worlds/materials/textures/` — Texturas (mapa_eurobot.png, aruco_13.png).
 - `launch/sim.launch.py` — Lance completo de simulación: Gazebo, rsp, spawn del robot, bridge ROS↔Gazebo, static_tf, spawners de controladores.
 - `launch/test.launch.py` — Launch de pruebas (pendiente detallar).
-- `src/suction_plugin.cpp` — Plugin C++ de Gazebo Ignition para attach/detach físico de la ventosa (crea/elimina joint fijo entre `suction_cup_link` y `caja_base::link`). 
+- `src/suction_plugin.cpp` — Plugin C++ de Gazebo Ignition para attach/detach físico de la ventosa (crea/elimina joint fijo entre `elevator_carriage_link` y `caja_N::link`).
 
 ### eurobot_software_real
 - Paquete para parámetros específicos del robot real (pendiente detallar contenido exacto).
