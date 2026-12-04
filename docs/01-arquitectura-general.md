@@ -6,7 +6,7 @@ El repositorio raíz `eurobot_software` es un meta-repositorio que orquesta 4 su
 
 | Sub-repositorio                                                                        | Paquete(s) ROS 2                                      | Propósito                              |
 | -------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------- |
-| [eurobot_software_comun](github.com/star-uma/eurobot_software_comun)                   | eurobot_software_description, eurobot_software_vision, eurobot_software_xbox | Código común a robot real y simulación |
+| [eurobot_software_comun](github.com/star-uma/eurobot_software_comun)                   | eurobot_software_description, eurobot_software_vision, eurobot_software_xbox, eurobot_software_estrategia | Código común a robot real y simulación |
 | [eurobot_software_real](github.com/star-uma/eurobot_software_real)                     | eurobot_software_real                                 | Parámetros del robot real              |
 | [eurobot_software_simulacion](github.com/star-uma/eurobot_software_simulacion)         | eurobot_software_simulacion                           | Mundos Gazebo y launch de simulación   |
 | [eurobot_software_firmware_esp32](github.com/star-uma/eurobot_software_firmware_esp32) | PlatformIO/Arduino                               | Firmware de bajo nivel ESP32           |
@@ -33,11 +33,17 @@ Contiene la descripción del robot (URDF/Xacro), configuración y launch de esta
 ### eurobot_software_xbox
 - `config/joy_teleop.yaml` — Configuración de mapeo del mando Xbox (movido desde `eurobot_software_description`).
 - `launch/xbox.launch.py` — Lanza `joy_node` + `xbox_teleop_node`; acepta `use_sim_time`.
-- `eurobot_software_xbox/xbox_teleop.py` — Nodo `xbox_teleop_node`. Suscribe `/joy` (`sensor_msgs/Joy`) y `/joint_states` (`sensor_msgs/JointState`); publica `/cmd_vel` (`geometry_msgs/Twist`), `/actuator_cont/joint_trajectory` (`trajectory_msgs/JointTrajectory`) y `/motor_rot_cont/joint_trajectory` (`trajectory_msgs/JointTrajectory`).
+- `eurobot_software_xbox/xbox_teleop.py` — Nodo `xbox_teleop_node`. Suscribe `/joy` (`sensor_msgs/Joy`) y `/joint_states` (`sensor_msgs/JointState`); publica `/cmd_vel` (`geometry_msgs/Twist`), `/actuator_cont/joint_trajectory` (`trajectory_msgs/JointTrajectory`), `/motor_rot_cont/joint_trajectory` (`trajectory_msgs/JointTrajectory`) y `/suction_cmd` (`std_msgs/Bool`).
 
 ### eurobot_software_vision
 - `eurobot_software_vision/vision_node.py` — Nodo `vision_node`. Suscribe `/camera/image_raw`, detecta marcadores ArUco (diccionario 4X4_50), publica visualización con `cv2.imshow`.
 - `eurobot_software_vision/filtro_lidar.py` — Prototipo no integrado: suscribe `/scan`, filtra rangos > 1.0 m y publica `/scan_filtered`. **No tiene entrypoint en `setup.py`**, por lo que no se puede lanzar con `ros2 run` actualmente.
+
+### eurobot_software_estrategia
+- `eurobot_software_estrategia/robot_interface.py` — Clase `RobotInterface`. Encapsula el mismo contrato de topics que la teleop: publica `/cmd_vel`, `/actuator_cont/joint_trajectory`, `/motor_rot_cont/joint_trajectory` y `/suction_cmd`; suscribe `/odom`, `/scan`, `/joint_states` y `/suction_state`.
+- `eurobot_software_estrategia/estrategia_node.py` — Nodo `estrategia_node`. Máquina de estados base (`ESPERANDO`, `AVANZANDO`, `GIRANDO`) con evitación de obstáculos por lidar. Se activa con `/estrategia/start` y publica `/estrategia/state`.
+- `config/estrategia.yaml` — Parámetros de velocidad, distancias y límites del actuador.
+- `launch/estrategia.launch.py` — Lanza `estrategia_node`; acepta `use_sim_time` y `auto_start`.
 
 ### eurobot_software_simulacion
 - `worlds/eurobot.sdf` — Mundo principal de Gazebo Ignition.
@@ -45,6 +51,7 @@ Contiene la descripción del robot (URDF/Xacro), configuración y launch de esta
 - `worlds/materials/textures/` — Texturas (mapa_eurobot.png, aruco_13.png).
 - `launch/sim.launch.py` — Lance completo de simulación: Gazebo, rsp, spawn del robot, bridge ROS↔Gazebo, static_tf, spawners de controladores.
 - `launch/test.launch.py` — Launch de pruebas (pendiente detallar).
+- `src/suction_plugin.cpp` — Plugin C++ de Gazebo Ignition para attach/detach físico de la ventosa (crea/elimina joint fijo entre `suction_cup_link` y `caja_base::link`). 
 
 ### eurobot_software_real
 - Paquete para parámetros específicos del robot real (pendiente detallar contenido exacto).
@@ -63,6 +70,8 @@ Contiene la descripción del robot (URDF/Xacro), configuración y launch de esta
 | /cmd_vel          | geometry_msgs/Twist   | teleop / xbox_teleop_node        | diff_cont    | Comando de velocidad         |
 | /actuator_cont/joint_trajectory | trajectory_msgs/JointTrajectory | xbox_teleop_node | actuator_cont | Objetivo de posición del actuador |
 | /motor_rot_cont/joint_trajectory | trajectory_msgs/JointTrajectory | xbox_teleop_node | motor_rot_cont | Objetivo de posición del motor giratorio |
+| /suction_cmd | std_msgs/Bool | xbox_teleop_node | suction_controller | Comando de activar/desactivar la ventosa |
+| /suction_state | std_msgs/Bool | suction_controller | — | Estado actual de la ventosa |
 | /joint_states     | sensor_msgs/JointState | joint_broad                     | xbox_teleop_node | Posiciones de las articulaciones |
 | /dynamic_joint_states | control_msgs/DynamicJointState | controller_manager | —     | Estados dinámicos de ros2_control |
 | /robot_description | std_msgs/String      | robot_state_publisher            | —            | Descripción URDF del robot   |
@@ -83,6 +92,8 @@ Contiene la descripción del robot (URDF/Xacro), configuración y launch de esta
 | diff_cont             | controller_manager      | spawner                    | Controlador tracción diferencial  |
 | actuator_cont         | controller_manager      | spawner                    | Controlador trayectoria actuador  |
 | motor_rot_cont        | controller_manager      | spawner                    | Controlador trayectoria motor giratorio |
+| suction_controller    | eurobot_software_xbox   | suction_controller         | Control de la ventosa (attach/detach en Gazebo) |
+| estrategia_node       | eurobot_software_estrategia | estrategia_node        | Control autónomo (misma interfaz que la teleop) |
 | static_tf             | tf2_ros                 | static_transform_publisher | TF provisional map→odom           |
 | create                | ros_gz_sim              | create                     | Spawnea entidad en Gazebo         |
 | parameter_bridge      | ros_gz_bridge           | parameter_bridge           | Puente ROS↔Gazebo                 |
@@ -95,6 +106,7 @@ Contiene la descripción del robot (URDF/Xacro), configuración y launch de esta
 | rsp.launch.py  | eurobot_software_description | Publica descripción del robot (URDF vía xacro)             |
 | test.launch.py | eurobot_software_simulacion  | Launch de pruebas (pendiente detallar)                     |
 | xbox.launch.py | eurobot_software_xbox        | Lanza `joy_node` + `xbox_teleop_node` (acepta `use_sim_time`) |
+| estrategia.launch.py | eurobot_software_estrategia | Lanza `estrategia_node` (acepta `use_sim_time` y `auto_start`) |
 
 ## 6. Flujo de datos típico (simulación)
 
@@ -122,3 +134,5 @@ La estrategia es usar `ros2_control` para unificar simulación y robot real, cam
 - [Especificación de visión](05-especificacion-vision.md)
 - [Especificación de ros2_control](06-especificacion-ros2-control.md)
 - [Estado de avance](08-estado-avance.md)
+- [Especificación de plguin ventosa en C++](11-especificacion-suction-plugin.md)
+- [Especificación de estrategia autónoma](12-especificacion-estrategia.md)

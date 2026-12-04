@@ -11,6 +11,8 @@
 ## Especificaciones de features
 - [09 - Control Xbox](09-especificacion-xbox.md) → Control remoto por mando Xbox (sim + real) — especificación escrita, paquete creado
 - [10 - Actuador real](10-especificacion-actuador-real.md) → Rediseño del actuador: pilares laterales, barra rotativa, ventosas — pendiente
+- [11 - Plugin de succión Gazebo Ignition](11-especificacion-suction-plugin.md) → Plugin C++ para attach/detach físico de la ventosa en Gazebo — ✅ funciona en simulación
+- [12 - Estrategia autónoma](12-especificacion-estrategia.md) → Paquete `eurobot_software_estrategia` con el mismo contrato de topics que la teleop — base creada
 
 ## Guías
 - [07 - Guía de onboarding](07-guia-onboarding-companeros.md) → Cómo clonar, instalar, compilar, lanzar, añadir un nodo
